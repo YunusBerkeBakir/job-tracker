@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Giriş Yap - Job Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 65vh;">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-1 text-center">Giriş Yap</h1>
+                <p class="text-muted text-center mb-4">Hesabınıza erişmek için bilgilerinizi girin.</p>
+
+                {% if form.errors %}
+                    <div class="alert alert-danger" role="alert">
+                        Kullanıcı adı veya şifre hatalı. Lütfen tekrar deneyin.
+                    </div>
+                {% endif %}
+
+                <form method="post">
+                    {% csrf_token %}
+                    {% if next %}
+                        <input type="hidden" name="next" value="{{ next }}">
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Kullanıcı Adı</label>
+                        <input type="text" class="form-control" id="username" name="username"
+                               value="{{ form.username.value|default_if_none:'' }}"
+                               placeholder="Kullanıcı adınız"
+                               autocomplete="username" required autofocus>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="password" class="form-label">Şifre</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="password" name="password"
+                                   autocomplete="current-password" required>
+                            <button type="button" class="btn btn-outline-secondary toggle-password"
+                                    data-target="password" aria-label="Şifreyi göster" title="Şifreyi göster"></button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 mb-3">Giriş Yap</button>
+                </form>
+
+                <div class="text-center small text-muted">
+                    Hesabınız yok mu?
+                    <a href="{% url 'signup' %}" class="text-decoration-none">Kayıt Ol</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

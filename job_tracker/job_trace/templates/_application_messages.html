@@ -1,0 +1,38 @@
+{% if is_employer_view or application.messages.all %}
+<div class="mt-2 pt-2 border-top">
+    <div class="small fw-semibold mb-2">
+        Mesajlar{% if application.messages.all %} ({{ application.messages.count }}){% endif %}
+    </div>
+
+    {% if application.messages.all %}
+        <div class="d-flex flex-column gap-2 mb-2">
+            {% for msg in application.messages.all %}
+            <div class="p-2 rounded border {% if msg.sender == user %}bg-primary-subtle border-primary-subtle{% else %}bg-body-secondary{% endif %}">
+                <div class="d-flex justify-content-between align-items-center small mb-1">
+                    <span class="fw-semibold">
+                        {% if msg.sender == application.job.author %}
+                            İşveren ({{ application.job.company }})
+                        {% else %}
+                            {{ application.full_name }}
+                        {% endif %}
+                    </span>
+                    <span class="text-muted" style="font-size: 0.75rem;">{{ msg.created_at|date:"d.m.Y H:i" }}</span>
+                </div>
+                <div class="small text-break">{{ msg.body|linebreaksbr }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'basvuru_mesaj_gonder' application.pk %}" class="d-flex gap-2 align-items-start">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <textarea name="body" class="form-control form-control-sm" rows="2"
+                  placeholder="{% if is_employer_view %}Adaya mesaj yazın (ör. Salı saat 14:00'te görüşmeye uygun musunuz?){% else %}İşverenin mesajına yanıt yazın...{% endif %}"
+                  required></textarea>
+        <button type="submit" class="btn btn-sm btn-primary flex-shrink-0">
+            {% if is_employer_view %}Gönder{% else %}Yanıtla{% endif %}
+        </button>
+    </form>
+</div>
+{% endif %}

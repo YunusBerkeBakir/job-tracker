@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Başvur: {{ ilan.title }} - Job Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="mb-3">
+            <a href="{% url 'job_detail' ilan.pk %}" class="btn btn-sm btn-outline-secondary">&larr; İlan Detayına Dön</a>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div>
+                        <span class="badge text-bg-primary mb-2">Başvuru Yapılan İlan</span>
+                        <h1 class="h4 mb-1 text-break">{{ ilan.title }}</h1>
+                        <p class="text-muted mb-0 text-break">{{ ilan.company }}</p>
+                    </div>
+                    {% if ilan.location or ilan.district %}
+                        <span class="badge text-bg-secondary">{{ ilan.location }}{% if ilan.district %} / {{ ilan.district }}{% endif %}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-1">Başvuru Formu</h2>
+                <p class="text-muted small mb-4">Profil bilgileriniz otomatik dolduruldu; göndermeden önce düzenleyebilirsiniz.</p>
+
+                {% if form.errors %}
+                    <div class="alert alert-danger" role="alert">
+                        Lütfen formdaki hataları kontrol edip tekrar deneyin.
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="full_name" class="form-label">Ad Soyad</label>
+                            <input type="text" class="form-control" id="full_name" name="full_name" maxlength="150"
+                                   value="{{ form.full_name.value|default_if_none:'' }}" placeholder="Adınız Soyadınız" required>
+                            {% if form.full_name.errors %}
+                                <div class="text-danger small mt-1">{{ form.full_name.errors }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">E-posta</label>
+                            <input type="email" class="form-control" id="email" name="email"
+                                   value="{{ form.email.value|default_if_none:'' }}" placeholder="ornek@eposta.com" required>
+                            {% if form.email.errors %}
+                                <div class="text-danger small mt-1">{{ form.email.errors }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="phone" class="form-label">Telefon Numarası</label>
+                            <input type="tel" class="form-control" id="phone" name="phone"
+                                   minlength="10" maxlength="11" pattern="[0-9]{10,11}" inputmode="numeric"
+                                   title="En az 10, en fazla 11 rakam giriniz (ör. 05551234567)"
+                                   value="{{ form.phone.value|default_if_none:'' }}" placeholder="05551234567" required>
+                            {% if form.phone.errors %}
+                                <div class="text-danger small mt-1">{{ form.phone.errors }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="linkedin_url" class="form-label">LinkedIn / Portfolyo (İsteğe bağlı)</label>
+                            <input type="url" class="form-control" id="linkedin_url" name="linkedin_url"
+                                   value="{{ form.linkedin_url.value|default_if_none:'' }}" placeholder="https://linkedin.com/in/...">
+                            {% if form.linkedin_url.errors %}
+                                <div class="text-danger small mt-1">{{ form.linkedin_url.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="skills" class="form-label">Yetkinlikler</label>
+                        <input type="text" class="form-control" id="skills" name="skills"
+                               value="{{ form.skills.value|default_if_none:'' }}" placeholder="Örn. Python, Django, SQL">
+                        {% if form.skills.errors %}
+                            <div class="text-danger small mt-1">{{ form.skills.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="experience_summary" class="form-label">Deneyim Özeti (İsteğe bağlı)</label>
+                        <textarea class="form-control" id="experience_summary" name="experience_summary" rows="3"
+                                  placeholder="Önceki pozisyonlarınız ve deneyimleriniz...">{{ form.experience_summary.value|default_if_none:'' }}</textarea>
+                        {% if form.experience_summary.errors %}
+                            <div class="text-danger small mt-1">{{ form.experience_summary.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="cover_letter" class="form-label">Ön Yazı / Başvuru Mesajı</label>
+                        <textarea class="form-control" id="cover_letter" name="cover_letter" rows="5"
+                                  placeholder="Neden bu pozisyon için uygun olduğunuzu ve motivasyonunuzu yazın..." required>{{ form.cover_letter.value|default_if_none:'' }}</textarea>
+                        {% if form.cover_letter.errors %}
+                            <div class="text-danger small mt-1">{{ form.cover_letter.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'job_detail' ilan.pk %}" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-primary">Başvuruyu Gönder</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const phoneInput = document.getElementById('phone');
+        if (!phoneInput) return;
+
+        phoneInput.addEventListener('keydown', function (e) {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const allowedKeys = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End'];
+            if (allowedKeys.includes(e.key)) return;
+            if (!/^[0-9]$/.test(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        phoneInput.addEventListener('input', function () {
+            const digitsOnly = phoneInput.value.replace(/\D/g, '').slice(0, 11);
+            if (phoneInput.value !== digitsOnly) {
+                phoneInput.value = digitsOnly;
+            }
+        });
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}{% if ilan %}{{ ilan.title }} - {% endif %}İlan Detayı - Job Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <a href="{% url 'base' %}" class="btn btn-sm btn-outline-secondary">&larr; İlanlara Dön</a>
+            <div class="d-flex gap-2">
+                {% if ilan and user.is_authenticated and user == ilan.author %}
+                    <a href="{% url 'ilan_duzenle' ilan.pk %}" class="btn btn-sm btn-outline-secondary">İlanı Düzenle</a>
+                    <form method="post" action="{% url 'ilan_durum_degistir' ilan.pk %}" class="m-0">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{% url 'job_detail' ilan.pk %}">
+                        <button type="submit" class="btn btn-sm {% if ilan.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+                            {% if ilan.is_active %}Yayından Kaldır{% else %}Tekrar Yayınla{% endif %}
+                        </button>
+                    </form>
+                {% endif %}
+                {% if ilan %}
+                    {% if not user.is_authenticated %}
+                        {% if ilan.is_active %}
+                            <a href="{% url 'ilan_basvur' ilan.pk %}" class="btn btn-sm btn-primary">Başvur</a>
+                        {% endif %}
+                    {% elif user_profile.is_job_seeker and user != ilan.author %}
+                        {% if user_application %}
+                            <a href="{% url 'profile' %}?tab=basvurularim" class="btn btn-sm btn-success">Başvuruldu &middot; Başvurularım</a>
+                        {% elif ilan.is_active %}
+                            <a href="{% url 'ilan_basvur' ilan.pk %}" class="btn btn-sm btn-primary">Başvur</a>
+                        {% endif %}
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        {% if ilan %}
+        {% if not ilan.is_active %}
+            <div class="alert alert-warning mb-3" role="alert">
+                Bu ilan şu anda yayında değil (arşivlenmiş). Yeni başvurular kabul edilmemektedir.
+            </div>
+        {% endif %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <h1 class="h3 mb-1 text-break">{{ ilan.title }}</h1>
+                        <p class="text-muted mb-0 text-break">{{ ilan.company }}</p>
+                    </div>
+                    {% if ilan.location or ilan.district %}
+                        <span class="badge text-bg-secondary fs-6">{{ ilan.location }}{% if ilan.district %} / {{ ilan.district }}{% endif %}</span>
+                    {% endif %}
+                </div>
+
+                <div class="text-muted small mb-4 pb-3 border-bottom">
+                    Yayınlanma Tarihi: {{ ilan.posted_date|date:"d.m.Y H:i" }}
+                </div>
+
+                <h2 class="h6 text-uppercase text-muted mb-2">İş Tanımı</h2>
+                <div class="card-text text-break">
+                    {{ ilan.description|linebreaks }}
+                </div>
+
+                <div class="mt-4 pt-3 border-top">
+                    <h2 class="h6 text-uppercase text-muted mb-2">İletişim Bilgileri</h2>
+                    {% if ilan.phone_number or ilan.email %}
+                        <div class="d-flex flex-wrap gap-4">
+                            {% if ilan.phone_number %}
+                                <div>
+                                    <span class="text-muted small d-block">Telefon</span>
+                                    <a href="tel:{{ ilan.phone_number }}" class="text-decoration-none">{{ ilan.phone_number }}</a>
+                                </div>
+                            {% endif %}
+                            {% if ilan.email %}
+                                <div>
+                                    <span class="text-muted small d-block">E-posta</span>
+                                    <a href="mailto:{{ ilan.email }}" class="text-decoration-none">{{ ilan.email }}</a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted small mb-0">Bu ilan için iletişim bilgisi belirtilmemiş.</p>
+                    {% endif %}
+                </div>
+
+                <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    {% if not ilan.is_active %}
+                        <span class="text-warning small">Bu ilan yayından kaldırılmıştır; yeni başvuru yapılamaz.</span>
+                        {% if user.is_authenticated and user_application %}
+                            <a href="{% url 'profile' %}?tab=basvurularim" class="btn btn-outline-primary btn-sm">Başvurularımı Gör</a>
+                        {% endif %}
+                    {% elif not user.is_authenticated %}
+                        <span class="text-muted small">Bu ilana başvurmak için giriş yapın.</span>
+                        <a href="{% url 'ilan_basvur' ilan.pk %}" class="btn btn-primary">Bu İlana Başvur</a>
+                    {% elif user_profile.is_job_seeker and user != ilan.author %}
+                        {% if user_application %}
+                            <div>
+                                <span class="badge text-bg-success me-2">Başvuru Yapıldı</span>
+                                <span class="text-muted small">
+                                    {{ user_application.applied_at|date:"d.m.Y H:i" }} &middot; Durum: {{ user_application.get_status_display }}
+                                </span>
+                            </div>
+                            <a href="{% url 'profile' %}?tab=basvurularim" class="btn btn-outline-primary btn-sm">Başvurularımı Gör</a>
+                        {% else %}
+                            <span class="text-muted small">Pozisyon ilginizi çektiyse başvuru formunu doldurabilirsiniz.</span>
+                            <a href="{% url 'ilan_basvur' ilan.pk %}" class="btn btn-primary">Bu İlana Başvur</a>
+                        {% endif %}
+                    {% elif user_profile.is_employer and user != ilan.author %}
+                        <span class="text-muted small">Not: Başvuru yapabilmek için "İş Arıyorum" hesabıyla giriş yapılmalıdır.</span>
+                    {% endif %}
+                </div>
+
+                {% if user.is_authenticated and user_application %}
+                    {% url 'job_detail' ilan.pk as detail_url %}
+                    {% include "_application_messages.html" with application=user_application is_employer_view=False next_url=detail_url %}
+                {% endif %}
+            </div>
+        </div>
+
+        {% if user.is_authenticated and user == ilan.author %}
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 mb-0">Gelen Başvurular</h2>
+                    <span class="badge text-bg-primary">{{ applications|length }} Başvuru</span>
+                </div>
+
+                <div class="d-flex flex-column gap-3">
+                    {% for basvuru in applications %}
+                    <div class="p-3 bg-body-tertiary border {% if basvuru.pk in unread_employer_app_ids %}border-primary{% endif %} rounded">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                            <div>
+                                <h3 class="h6 mb-0">
+                                    {{ basvuru.full_name }}
+                                    {% if basvuru.pk in unread_employer_app_ids %}
+                                        <span class="badge text-bg-primary ms-1">Yeni Etkileşim</span>
+                                    {% endif %}
+                                </h3>
+                                <div class="small text-muted">
+                                    @{{ basvuru.applicant.username }} &middot; {{ basvuru.applied_at|date:"d.m.Y H:i" }}
+                                </div>
+                            </div>
+                            <form method="post" action="{% url 'basvuru_durum_guncelle' basvuru.pk %}" class="d-flex align-items-center gap-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{% url 'job_detail' ilan.pk %}">
+                                <select name="status" class="form-select form-select-sm" style="width: auto;" aria-label="Başvuru durumu">
+                                    <option value="pending" {% if basvuru.status == 'pending' %}selected{% endif %}>Değerlendiriliyor</option>
+                                    <option value="reviewed" {% if basvuru.status == 'reviewed' %}selected{% endif %}>İncelendi</option>
+                                    <option value="accepted" {% if basvuru.status == 'accepted' %}selected{% endif %}>Olumlu</option>
+                                    <option value="rejected" {% if basvuru.status == 'rejected' %}selected{% endif %}>Olumsuz</option>
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Kaydet</button>
+                            </form>
+                        </div>
+
+                        <div class="small mb-2 d-flex flex-wrap gap-3">
+                            <span><strong>E-posta:</strong> <a href="mailto:{{ basvuru.email }}" class="text-decoration-none">{{ basvuru.email }}</a></span>
+                            <span><strong>Telefon:</strong> <a href="tel:{{ basvuru.phone }}" class="text-decoration-none">{{ basvuru.phone }}</a></span>
+                            {% if basvuru.linkedin_url %}
+                                <span><a href="{{ basvuru.linkedin_url }}" target="_blank" rel="noopener" class="text-decoration-none">LinkedIn / Portfolyo</a></span>
+                            {% endif %}
+                        </div>
+
+                        {% if basvuru.skills %}
+                            <div class="small mb-2"><strong>Yetkinlikler:</strong> {{ basvuru.skills }}</div>
+                        {% endif %}
+                        {% if basvuru.experience_summary %}
+                            <div class="small mb-2"><strong>Deneyim:</strong> {{ basvuru.experience_summary|linebreaksbr }}</div>
+                        {% endif %}
+                        <div class="small text-secondary border-top pt-2 mt-2">
+                            <strong class="d-block text-body mb-1">Ön Yazı:</strong>
+                            {{ basvuru.cover_letter|linebreaksbr }}
+                        </div>
+                        {% url 'job_detail' ilan.pk as detail_url %}
+                        {% include "_application_messages.html" with application=basvuru is_employer_view=True next_url=detail_url %}
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-4 text-muted">
+                        Bu ilana henüz başvuru yapılmamış.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="card border-0 shadow-sm text-center py-5">
+            <div class="card-body">
+                <h1 class="h4 mb-2">İlan detayı bulunamadı</h1>
+                <p class="text-muted mb-4">Görüntülenecek ilan bilgisi henüz yüklenmedi.</p>
+                <a href="{% url 'base' %}" class="btn btn-primary">Ana Sayfaya Dön</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

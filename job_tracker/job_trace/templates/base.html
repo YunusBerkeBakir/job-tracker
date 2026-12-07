@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="tr" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>{% block title %}Job Tracker{% endblock %}</title>
+    <script>
+        (function () {
+            const saved = localStorage.getItem('theme') || 'dark';
+            document.documentElement.setAttribute('data-bs-theme', saved);
+        })();
+    </script>
+    <style>
+        [data-bs-theme="light"] {
+            --bs-body-bg: #e3e8ee;
+            --bs-body-color: #1e293b;
+            --bs-secondary-color: #475569;
+            --bs-tertiary-bg: #e9eef4;
+            --bs-border-color: #cbd5e1;
+            --jt-card-bg: #f6f8fa;
+            --jt-input-bg: #fbfcfd;
+            --jt-input-border: #cbd5e1;
+            --jt-input-color: #1e293b;
+            --jt-placeholder: #64748b;
+            --jt-navbar-bg: #d8e0ea;
+            --jt-navbar-text: #1e293b;
+            --jt-navbar-hover: #0f172a;
+            --jt-nav-btn-border: #64748b;
+            --jt-footer-bg: #dce2ea;
+        }
+        [data-bs-theme="dark"] {
+            --bs-body-bg: #111827;
+            --bs-body-color: #cbd5e1;
+            --bs-secondary-color: #94a3b8;
+            --bs-tertiary-bg: #172033;
+            --bs-border-color: #2d3a4f;
+            --jt-card-bg: #1e293b;
+            --jt-input-bg: #0f172a;
+            --jt-input-border: #334155;
+            --jt-input-color: #e2e8f0;
+            --jt-placeholder: #64748b;
+            --jt-navbar-bg: #0f172a;
+            --jt-navbar-text: #cbd5e1;
+            --jt-navbar-hover: #f8fafc;
+            --jt-nav-btn-border: #475569;
+            --jt-footer-bg: #0f172a;
+        }
+        body {
+            background-color: var(--bs-body-bg);
+            color: var(--bs-body-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .card {
+            background-color: var(--jt-card-bg);
+            border: 1px solid var(--bs-border-color) !important;
+        }
+        .form-control,
+        .form-select {
+            background-color: var(--jt-input-bg);
+            border-color: var(--jt-input-border);
+            color: var(--jt-input-color);
+        }
+        .form-control:focus,
+        .form-select:focus {
+            background-color: var(--jt-input-bg);
+            border-color: #60a5fa;
+            color: var(--jt-input-color);
+        }
+        .form-control::placeholder {
+            color: var(--jt-placeholder);
+        }
+        .navbar-custom {
+            background-color: var(--jt-navbar-bg);
+            --bs-navbar-color: var(--jt-navbar-text);
+            --bs-navbar-hover-color: var(--jt-navbar-hover);
+            --bs-navbar-brand-color: var(--jt-navbar-hover);
+            --bs-navbar-brand-hover-color: var(--jt-navbar-hover);
+        }
+        .btn-nav-outline {
+            color: var(--jt-navbar-text);
+            border-color: var(--jt-nav-btn-border);
+            background-color: transparent;
+        }
+        .btn-nav-outline:hover {
+            color: var(--jt-navbar-hover);
+            border-color: var(--jt-navbar-hover);
+            background-color: rgba(148, 163, 184, 0.15);
+        }
+        .footer-custom {
+            background-color: var(--jt-footer-bg);
+        }
+        main {
+            flex: 1;
+        }
+        .django-form p {
+            margin-bottom: 1rem;
+        }
+        .django-form label {
+            display: block;
+            margin-bottom: 0.35rem;
+            font-weight: 500;
+        }
+        .django-form input,
+        .django-form textarea,
+        .django-form select {
+            display: block;
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            font-size: 1rem;
+            border: 1px solid var(--jt-input-border);
+            border-radius: 0.375rem;
+            background-color: var(--jt-input-bg);
+            color: var(--jt-input-color);
+        }
+        .django-form .helptext {
+            display: block;
+            margin-top: 0.25rem;
+            font-size: 0.875rem;
+            color: var(--bs-secondary-color);
+        }
+        .django-form ul.errorlist {
+            list-style: none;
+            padding: 0;
+            margin: 0.25rem 0 0;
+            color: #dc3545;
+            font-size: 0.875rem;
+        }
+        .job-desc-clamp {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            line-height: 1.5;
+            max-height: 4.5em;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-custom sticky-top border-bottom shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-semibold" href="{% url 'base' %}">Job Tracker</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Menüyü aç">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNavbar">
+                <ul class="navbar-nav me-lg-3 mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'base' %}">Ana Sayfa</a>
+                    </li>
+                    {% if user.is_authenticated %}
+                        {% if user_profile.is_employer %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'ilan_ver' %}">İlan Ver</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link d-inline-flex align-items-center gap-1" href="{% url 'ilanlarim' %}">
+                                    <span>İlanlarım</span>
+                                    {% if employer_interaction_count %}
+                                        <span id="navbarEmployerInteractionBadge" class="badge rounded-pill text-bg-danger" style="font-size: 0.7rem;"
+                                              title="{{ employer_interaction_count }} başvuruda yeni etkileşim var">
+                                            {{ employer_interaction_count }}
+                                        </span>
+                                    {% endif %}
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="nav-item">
+                                <a class="nav-link d-inline-flex align-items-center gap-1" href="{% url 'profile' %}?tab=basvurularim">
+                                    <span>Başvurularım</span>
+                                    {% if application_interaction_count %}
+                                        <span id="navbarInteractionBadge" class="badge rounded-pill text-bg-danger" style="font-size: 0.7rem;"
+                                              title="{{ application_interaction_count }} başvurunuzda yeni etkileşim var">
+                                            {{ application_interaction_count }}
+                                        </span>
+                                    {% endif %}
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'ilan_ver' %}">İlan Ver</a>
+                        </li>
+                    {% endif %}
+                </ul>
+
+                <form method="get" action="{% url 'base' %}" class="d-flex align-items-center gap-1 me-lg-auto my-2 my-lg-0" role="search">
+                    <input type="text" class="form-control form-control-sm" name="q"
+                           value="{{ request.GET.q|default:'' }}" placeholder="Pozisyon / şirket..."
+                           style="max-width: 170px;" aria-label="İlan ara">
+                    <input type="text" class="form-control form-control-sm" name="location" list="locationOptions"
+                           value="{{ request.GET.location|default:'' }}" placeholder="İl / İlçe..."
+                           style="max-width: 135px;" aria-label="İl veya ilçe filtrele">
+                    <datalist id="locationOptions">
+                        {% for combo in location_combos %}
+                            <option value="{{ combo }}">
+                        {% endfor %}
+                        {% for loc in locations %}
+                            <option value="{{ loc }}">
+                        {% endfor %}
+                        {% for dist in districts %}
+                            <option value="{{ dist }}">
+                        {% endfor %}
+                    </datalist>
+                    <button type="submit" class="btn btn-primary btn-sm px-2 d-inline-flex align-items-center" aria-label="Filtrele" title="Filtrele">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/>
+                        </svg>
+                    </button>
+                    {% if request.GET.q or request.GET.location %}
+                        <a href="{% url 'base' %}" class="btn btn-nav-outline btn-sm px-2" title="Filtreyi Temizle" aria-label="Filtreyi Temizle">&times;</a>
+                    {% endif %}
+                </form>
+                <div class="d-flex align-items-center gap-2">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'profile' %}" class="btn btn-nav-outline btn-sm d-inline-flex align-items-center gap-2">
+                            <span class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-semibold" style="width: 20px; height: 20px; font-size: 0.7rem;">{{ user.username|slice:":1"|upper }}</span>
+                            <span>{{ user.username }}</span>
+                        </a>
+                    {% else %}
+                        <a class="nav-link px-2" href="{% url 'profile' %}">Profil</a>
+                        <a class="btn btn-nav-outline btn-sm" href="{% url 'login' %}">Giriş Yap</a>
+                        <a class="btn btn-primary btn-sm" href="{% url 'signup' %}">Kayıt Ol</a>
+                    {% endif %}
+                    <button type="button" id="themeToggle" class="btn btn-nav-outline btn-sm d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 31px;" aria-label="Temayı değiştir" title="Temayı değiştir"></button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-4">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <h1 class="h3 mb-1">İş İlanları</h1>
+                <p class="text-muted mb-0">
+                    {% if request.GET.q or request.GET.location %}
+                        Filtre sonuçları{% if request.GET.location %} ({{ request.GET.location }}){% endif %} &middot; {{ total_count }} ilan
+                    {% else %}
+                        Güncel açık pozisyonları inceleyin ({{ total_count }} ilan).
+                    {% endif %}
+                </p>
+            </div>
+            <form method="get" action="{% url 'base' %}" class="d-flex align-items-center gap-2">
+                {% if request.GET.q %}<input type="hidden" name="q" value="{{ request.GET.q }}">{% endif %}
+                {% if request.GET.location %}<input type="hidden" name="location" value="{{ request.GET.location }}">{% endif %}
+                <label for="sortSelect" class="small text-muted mb-0">Sırala:</label>
+                <select id="sortSelect" name="sort" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                    <option value="-posted_date" {% if current_sort != 'posted_date' %}selected{% endif %}>En Yeni</option>
+                    <option value="posted_date" {% if current_sort == 'posted_date' %}selected{% endif %}>En Eski</option>
+                </select>
+            </form>
+        </div>
+
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for ilan in ilanlar %}
+            <div class="col">
+                <div class="card h-100 shadow-sm border-0">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <h5 class="card-title mb-0 text-break">{{ ilan.title }}</h5>
+                            {% if ilan.location or ilan.district %}
+                                <span class="badge text-bg-secondary flex-shrink-0">{{ ilan.location }}{% if ilan.district %} / {{ ilan.district }}{% endif %}</span>
+                            {% endif %}
+                        </div>
+                        <h6 class="card-subtitle mb-3 text-muted text-break">{{ ilan.company }}</h6>
+                        <p class="card-text text-secondary job-desc-clamp mb-3">{{ ilan.description }}</p>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top mt-auto">
+                            <small class="text-muted">{{ ilan.posted_date|date:"d.m.Y" }}</small>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if user.is_authenticated and user == ilan.author %}
+                                    <a href="{% url 'ilan_duzenle' ilan.pk %}" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                                {% endif %}
+                                <a href="{% url 'job_detail' ilan.pk %}" class="btn btn-sm btn-outline-primary">Detaylar</a>
+                                {% if not user.is_authenticated %}
+                                    <a href="{% url 'ilan_basvur' ilan.pk %}" class="btn btn-sm btn-primary">Başvur</a>
+                                {% elif user_profile.is_job_seeker and user != ilan.author %}
+                                    {% if ilan.pk in applied_job_ids %}
+                                        <span class="badge text-bg-success py-2 px-2">Başvuruldu</span>
+                                    {% else %}
+                                        <a href="{% url 'ilan_basvur' ilan.pk %}" class="btn btn-sm btn-primary">Başvur</a>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="card border-0 shadow-sm text-center py-5">
+                    <div class="card-body">
+                        {% if request.GET.q or request.GET.location %}
+                            <h5 class="card-title">Filtreye uygun ilan bulunamadı</h5>
+                            <p class="card-text text-muted">Arama kelimesini veya konum filtresini değiştirip tekrar deneyin.</p>
+                            <a href="{% url 'base' %}" class="btn btn-outline-primary">Filtreyi Temizle</a>
+                        {% else %}
+                            <h5 class="card-title">Henüz listelenmiş bir ilan yok</h5>
+                            {% if not user.is_authenticated or user_profile.is_employer %}
+                                <p class="card-text text-muted">İlk iş ilanını oluşturarak başlayabilirsiniz.</p>
+                                <a href="{% url 'ilan_ver' %}" class="btn btn-primary">İlan Ver</a>
+                            {% else %}
+                                <p class="card-text text-muted">Yeni iş ilanları yayınlandığında burada görüntülenecektir.</p>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <nav aria-label="İlan sayfaları" class="mt-4">
+            <ul class="pagination justify-content-center mb-0">
+                <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+                    {% if page_obj.has_previous %}
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}{% if request.GET.location %}&location={{ request.GET.location|urlencode }}{% endif %}{% if current_sort == 'posted_date' %}&sort=posted_date{% endif %}">Önceki</a>
+                    {% else %}
+                        <span class="page-link">Önceki</span>
+                    {% endif %}
+                </li>
+                {% for num in page_obj.paginator.page_range %}
+                    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                        <a class="page-link" href="?page={{ num }}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}{% if request.GET.location %}&location={{ request.GET.location|urlencode }}{% endif %}{% if current_sort == 'posted_date' %}&sort=posted_date{% endif %}">{{ num }}</a>
+                    </li>
+                {% endfor %}
+                <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+                    {% if page_obj.has_next %}
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}{% if request.GET.location %}&location={{ request.GET.location|urlencode }}{% endif %}{% if current_sort == 'posted_date' %}&sort=posted_date{% endif %}">Sonraki</a>
+                    {% else %}
+                        <span class="page-link">Sonraki</span>
+                    {% endif %}
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+        {% endblock %}
+    </main>
+
+    <footer class="border-top footer-custom py-3 mt-auto">
+        <div class="container text-center text-muted small">
+            Job Tracker
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const root = document.documentElement;
+            const toggleBtn = document.getElementById('themeToggle');
+
+            const sunIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"/></svg>';
+            const moonIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278"/></svg>';
+
+            function updateButton(theme) {
+                if (!toggleBtn) return;
+                if (theme === 'dark') {
+                    toggleBtn.innerHTML = sunIcon;
+                    toggleBtn.title = 'Açık Temaya Geç';
+                    toggleBtn.setAttribute('aria-label', 'Açık Temaya Geç');
+                } else {
+                    toggleBtn.innerHTML = moonIcon;
+                    toggleBtn.title = 'Koyu Temaya Geç';
+                    toggleBtn.setAttribute('aria-label', 'Koyu Temaya Geç');
+                }
+            }
+
+            updateButton(root.getAttribute('data-bs-theme') || 'dark');
+
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', function () {
+                    const current = root.getAttribute('data-bs-theme') === 'light' ? 'light' : 'dark';
+                    const next = current === 'dark' ? 'light' : 'dark';
+                    root.setAttribute('data-bs-theme', next);
+                    localStorage.setItem('theme', next);
+                    updateButton(next);
+                });
+            }
+
+            const eyeOpen = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"/><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"/></svg>';
+            const eyeSlash = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7 7 0 0 0-2.79.588l.77.771A6 6 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755q-.247.248-.517.486z"/><path d="M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829zm-2.943 1.299.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829"/><path d="M3.35 5.47q-.27.24-.518.487A13 13 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7 7 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709zm10.296 8.884-12-12 .708-.708 12 12z"/></svg>';
+
+            document.querySelectorAll('.toggle-password').forEach(function (btn) {
+                const targetId = btn.getAttribute('data-target');
+                const targetInput = targetId ? document.getElementById(targetId) : null;
+                if (!targetInput) return;
+                btn.innerHTML = eyeOpen;
+                btn.addEventListener('click', function () {
+                    const isHidden = targetInput.type === 'password';
+                    targetInput.type = isHidden ? 'text' : 'password';
+                    btn.innerHTML = isHidden ? eyeSlash : eyeOpen;
+                    btn.setAttribute('aria-label', isHidden ? 'Şifreyi gizle' : 'Şifreyi göster');
+                    btn.setAttribute('title', isHidden ? 'Şifreyi gizle' : 'Şifreyi göster');
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

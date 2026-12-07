@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}Kayıt Ol - Job Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 65vh;">
+    <div class="col-md-7 col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-1 text-center">Kayıt Ol</h1>
+                <p class="text-muted text-center mb-4">Hesap türünüzü seçip bilgilerinizi girerek hemen başlayın.</p>
+
+                {% if form.errors %}
+                    <div class="alert alert-danger" role="alert">
+                        Lütfen formdaki hataları düzeltip tekrar deneyin.
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Ne yapmak istiyorsunuz?</label>
+                        {% with selected_role=form.role.value|default:'' %}
+                        <div class="row g-2">
+                            <div class="col-sm-6">
+                                <input type="radio" class="btn-check" name="role" id="role_job_seeker"
+                                       value="job_seeker" autocomplete="off"
+                                       {% if selected_role == 'job_seeker' %}checked{% endif %} required>
+                                <label class="btn btn-outline-primary w-100 text-start p-3 h-100 d-flex flex-column" for="role_job_seeker">
+                                    <span class="fw-semibold d-block mb-1">İş Arıyorum</span>
+                                    <span class="small opacity-75">İlanları inceleyip başvuru yapın ve başvurularınızı takip edin.</span>
+                                </label>
+                            </div>
+                            <div class="col-sm-6">
+                                <input type="radio" class="btn-check" name="role" id="role_employer"
+                                       value="employer" autocomplete="off"
+                                       {% if selected_role == 'employer' %}checked{% endif %} required>
+                                <label class="btn btn-outline-primary w-100 text-start p-3 h-100 d-flex flex-column" for="role_employer">
+                                    <span class="fw-semibold d-block mb-1">Çalışan Arıyorum</span>
+                                    <span class="small opacity-75">İş ilanı yayınlayın ve gelen başvuruları yönetin.</span>
+                                </label>
+                            </div>
+                        </div>
+                        {% endwith %}
+                        {% if form.role.errors %}
+                            <div class="text-danger small mt-1">{{ form.role.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.username.id_for_label }}" class="form-label">Kullanıcı Adı</label>
+                        <input type="text" class="form-control" id="{{ form.username.id_for_label }}"
+                               name="{{ form.username.html_name }}"
+                               value="{{ form.username.value|default_if_none:'' }}"
+                               placeholder="Örn. ahmet_yilmaz"
+                               autocomplete="username" maxlength="150" required>
+                        <div class="form-text">
+                            Giriş yaparken kullanacağınız benzersiz kullanıcı adınız (tüm karakterlere izin verilir).
+                        </div>
+                        {% if form.username.errors %}
+                            <div class="text-danger small mt-1">{{ form.username.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="{{ form.password1.id_for_label }}" class="form-label mb-0">Şifre</label>
+                            <button type="button" id="suggestPasswordBtn" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">
+                                Güçlü Parola Öner
+                            </button>
+                        </div>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="{{ form.password1.id_for_label }}"
+                                   name="{{ form.password1.html_name }}"
+                                   autocomplete="new-password" required>
+                            <button type="button" class="btn btn-outline-secondary toggle-password"
+                                    data-target="{{ form.password1.id_for_label }}" aria-label="Şifreyi göster" title="Şifreyi göster"></button>
+                        </div>
+                        <div id="passwordStrengthWrapper" class="mt-2 d-none">
+                            <div class="d-flex justify-content-between align-items-center small mb-1">
+                                <span class="text-muted">Parola Gücü:</span>
+                                <span id="passwordStrengthLabel" class="fw-semibold"></span>
+                            </div>
+                            <div class="progress" style="height: 5px;">
+                                <div id="passwordStrengthBar" class="progress-bar" role="progressbar" style="width: 0%;" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </div>
+                        <div id="suggestedPasswordNotice" class="alert alert-info py-2 px-3 mt-2 mb-0 small d-none">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <span>Önerilen güçlü parola uygulandı. Not etmeyi unutmayın.</span>
+                                <button type="button" id="copySuggestedBtn" class="btn btn-sm btn-outline-info py-0 px-2 flex-shrink-0">Kopyala</button>
+                            </div>
+                        </div>
+                        {% if form.password1.help_text %}
+                            <div class="form-text">{{ form.password1.help_text }}</div>
+                        {% endif %}
+                        {% if form.password1.errors %}
+                            <div class="text-danger small mt-1">{{ form.password1.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="{{ form.password2.id_for_label }}" class="form-label">Şifre Tekrar</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="{{ form.password2.id_for_label }}"
+                                   name="{{ form.password2.html_name }}"
+                                   autocomplete="new-password" required>
+                            <button type="button" class="btn btn-outline-secondary toggle-password"
+                                    data-target="{{ form.password2.id_for_label }}" aria-label="Şifreyi göster" title="Şifreyi göster"></button>
+                        </div>
+                        {% if form.password2.help_text %}
+                            <div class="form-text">{{ form.password2.help_text }}</div>
+                        {% endif %}
+                        {% if form.password2.errors %}
+                            <div class="text-danger small mt-1">{{ form.password2.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 mb-3">Kayıt Ol</button>
+                </form>
+
+                <div class="text-center small text-muted">
+                    Zaten hesabınız var mı?
+                    <a href="{% url 'login' %}" class="text-decoration-none">Giriş Yap</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        // Güçlü parola önerici ve parola gücü göstergesi
+        const pwd1 = document.getElementById('{{ form.password1.id_for_label }}');
+        const pwd2 = document.getElementById('{{ form.password2.id_for_label }}');
+        const suggestBtn = document.getElementById('suggestPasswordBtn');
+        const strengthWrapper = document.getElementById('passwordStrengthWrapper');
+        const strengthLabel = document.getElementById('passwordStrengthLabel');
+        const strengthBar = document.getElementById('passwordStrengthBar');
+        const suggestedNotice = document.getElementById('suggestedPasswordNotice');
+        const copySuggestedBtn = document.getElementById('copySuggestedBtn');
+
+        function randomIndex(max) {
+            const arr = new Uint32Array(1);
+            crypto.getRandomValues(arr);
+            return arr[0] % max;
+        }
+
+        function generateStrongPassword(length = 14) {
+            const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+            const lower = 'abcdefghijkmnopqrstuvwxyz';
+            const digits = '23456789';
+            const symbols = '!@#$%&*?+-_=';
+            const all = upper + lower + digits + symbols;
+
+            const chars = [
+                upper[randomIndex(upper.length)],
+                upper[randomIndex(upper.length)],
+                lower[randomIndex(lower.length)],
+                lower[randomIndex(lower.length)],
+                digits[randomIndex(digits.length)],
+                digits[randomIndex(digits.length)],
+                symbols[randomIndex(symbols.length)],
+                symbols[randomIndex(symbols.length)],
+            ];
+
+            while (chars.length < length) {
+                chars.push(all[randomIndex(all.length)]);
+            }
+
+            for (let i = chars.length - 1; i > 0; i--) {
+                const j = randomIndex(i + 1);
+                const tmp = chars[i];
+                chars[i] = chars[j];
+                chars[j] = tmp;
+            }
+            return chars.join('');
+        }
+
+        function updatePasswordStrength() {
+            if (!pwd1 || !strengthWrapper || !strengthLabel || !strengthBar) return;
+            const val = pwd1.value || '';
+            if (!val) {
+                strengthWrapper.classList.add('d-none');
+                return;
+            }
+            strengthWrapper.classList.remove('d-none');
+
+            let score = 0;
+            if (val.length >= 8) score += 1;
+            if (val.length >= 12) score += 1;
+            if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score += 1;
+            if (/[0-9]/.test(val)) score += 1;
+            if (/[^A-Za-z0-9]/.test(val)) score += 1;
+
+            let text = 'Zayıf';
+            let colorClass = 'bg-danger';
+            let textClass = 'text-danger';
+            let width = '25%';
+
+            if (score >= 5) {
+                text = 'Çok Güçlü';
+                colorClass = 'bg-success';
+                textClass = 'text-success';
+                width = '100%';
+            } else if (score === 4) {
+                text = 'Güçlü';
+                colorClass = 'bg-info';
+                textClass = 'text-info';
+                width = '75%';
+            } else if (score === 3) {
+                text = 'Orta';
+                colorClass = 'bg-warning';
+                textClass = 'text-warning';
+                width = '50%';
+            }
+
+            strengthBar.className = 'progress-bar ' + colorClass;
+            strengthBar.style.width = width;
+            strengthLabel.className = 'fw-semibold ' + textClass;
+            strengthLabel.textContent = text;
+        }
+
+        if (pwd1) {
+            pwd1.addEventListener('input', function () {
+                updatePasswordStrength();
+                if (suggestedNotice) suggestedNotice.classList.add('d-none');
+            });
+        }
+
+        if (suggestBtn && pwd1) {
+            suggestBtn.addEventListener('click', function () {
+                const generated = generateStrongPassword(14);
+                pwd1.value = generated;
+                if (pwd2) pwd2.value = generated;
+
+                // Kullanıcının görebilmesi için şifre alanlarını görünür yap
+                [pwd1, pwd2].forEach(function (field) {
+                    if (field && field.type === 'password') {
+                        const toggleBtn = document.querySelector('.toggle-password[data-target="' + field.id + '"]');
+                        if (toggleBtn) toggleBtn.click();
+                    }
+                });
+
+                updatePasswordStrength();
+                if (suggestedNotice) suggestedNotice.classList.remove('d-none');
+                if (copySuggestedBtn) copySuggestedBtn.textContent = 'Kopyala';
+            });
+        }
+
+        if (copySuggestedBtn && pwd1) {
+            copySuggestedBtn.addEventListener('click', function () {
+                if (!pwd1.value) return;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(pwd1.value).then(function () {
+                        copySuggestedBtn.textContent = 'Kopyalandı!';
+                    });
+                } else {
+                    pwd1.select();
+                    document.execCommand('copy');
+                    copySuggestedBtn.textContent = 'Kopyalandı!';
+                }
+            });
+        }
+    })();
+</script>
+{% endblock %}

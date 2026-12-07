@@ -1,0 +1,698 @@
+{% extends "base.html" %}
+
+{% block title %}Profil - Job Tracker{% endblock %}
+
+{% block content %}
+{% if user.is_authenticated %}
+<div class="row g-4">
+    <!-- SOL SÜTUN: Profil Özeti -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-semibold fs-4 flex-shrink-0"
+                         style="width: 56px; height: 56px;">
+                        {% if profil.is_employer %}
+                            {{ profil.company_name|default:user.username|slice:":1"|upper }}
+                        {% else %}
+                            {{ user.username|slice:":1"|upper }}
+                        {% endif %}
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="h4 mb-0 text-truncate">
+                            {% if profil.is_employer %}
+                                {{ profil.company_name|default:user.username }}
+                            {% elif user.first_name or user.last_name %}
+                                {{ user.first_name }} {{ user.last_name }}
+                            {% else %}
+                                {{ user.username }}
+                            {% endif %}
+                        </h1>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                            <span class="text-muted small text-truncate">@{{ user.username }}</span>
+                            <span class="badge {% if profil.is_employer %}text-bg-info{% else %}text-bg-success{% endif %}">
+                                {{ profil.get_role_display }}
+                            </span>
+                        </div>
+                        {% if profil.is_employer and profil.sector %}
+                            <div class="small fw-medium text-primary mt-1">{{ profil.sector }}</div>
+                        {% elif not profil.is_employer and profil.title %}
+                            <div class="small fw-medium text-primary mt-1">{{ profil.title }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if profil.bio %}
+                    <p class="small text-secondary mb-3">{{ profil.bio }}</p>
+                {% endif %}
+
+                <div class="border-top pt-3 mb-3 small">
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-muted">E-posta</span>
+                        <span class="text-truncate ms-2">{{ user.email|default:"Belirtilmemiş" }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Telefon</span>
+                        <span>{{ profil.phone|default:"Belirtilmemiş" }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Konum</span>
+                        <span>{{ profil.location|default:"Belirtilmemiş" }}</span>
+                    </div>
+                    {% if profil.is_employer %}
+                        {% if profil.company_size %}
+                        <div class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Çalışan Sayısı</span>
+                            <span>{{ profil.get_company_size_display }}</span>
+                        </div>
+                        {% endif %}
+                        {% if profil.founded_year %}
+                        <div class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Kuruluş Yılı</span>
+                            <span>{{ profil.founded_year }}</span>
+                        </div>
+                        {% endif %}
+                    {% endif %}
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Katılım</span>
+                        <span>{{ user.date_joined|date:"d.m.Y" }}</span>
+                    </div>
+                    {% if profil.is_employer %}
+                        <div class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Yayınlanan İlan</span>
+                            <span class="badge text-bg-secondary">{{ ilanlarim_count }}</span>
+                        </div>
+                    {% else %}
+                        <div class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Yapılan Başvuru</span>
+                            <span class="badge text-bg-secondary">{{ basvurularim|length }}</span>
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if profil.is_employer %}
+                    {% if profil.address %}
+                    <div class="border-top pt-3 mb-3 small">
+                        <div class="text-muted text-uppercase fw-semibold mb-1" style="font-size: 0.72rem;">Adres</div>
+                        <div class="text-secondary">{{ profil.address }}</div>
+                    </div>
+                    {% endif %}
+                    {% if profil.website_url or profil.linkedin_url %}
+                    <div class="border-top pt-3 mb-3 small d-flex flex-wrap gap-3">
+                        {% if profil.website_url %}
+                            <a href="{{ profil.website_url }}" target="_blank" rel="noopener" class="text-decoration-none">Web Sitesi</a>
+                        {% endif %}
+                        {% if profil.linkedin_url %}
+                            <a href="{{ profil.linkedin_url }}" target="_blank" rel="noopener" class="text-decoration-none">LinkedIn</a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                {% else %}
+                    {% if profil.school or profil.department %}
+                    <div class="border-top pt-3 mb-3 small">
+                        <div class="text-muted text-uppercase fw-semibold mb-1" style="font-size: 0.72rem;">Eğitim</div>
+                        <div class="fw-medium">{{ profil.school|default:"" }}</div>
+                        <div class="text-muted">
+                            {{ profil.department|default:"" }}{% if profil.graduation_year %} ({{ profil.graduation_year }}){% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if profil.skills %}
+                    <div class="border-top pt-3 mb-3">
+                        <div class="text-muted text-uppercase fw-semibold mb-2" style="font-size: 0.72rem;">Yetkinlikler</div>
+                        <div id="profileSkillsPreview" class="d-flex flex-wrap gap-1" data-skills="{{ profil.skills }}"></div>
+                    </div>
+                    {% endif %}
+                {% endif %}
+
+                <div class="d-grid gap-2 pt-2 border-top">
+                    {% if profil.is_employer %}
+                        <a href="{% url 'ilan_ver' %}" class="btn btn-primary btn-sm">Yeni İlan Ver</a>
+                        <a href="{% url 'ilanlarim' %}" class="btn btn-outline-primary btn-sm d-flex justify-content-center align-items-center gap-2">
+                            <span>İlanlarım ({{ ilanlarim_count }})</span>
+                            {% if employer_interaction_count %}
+                                <span class="badge rounded-pill text-bg-danger">{{ employer_interaction_count }} yeni</span>
+                            {% endif %}
+                        </a>
+                    {% else %}
+                        <a href="{% url 'base' %}" class="btn btn-primary btn-sm">İlanlara Göz At</a>
+                    {% endif %}
+                    <form method="post" action="{% url 'logout' %}" class="m-0 d-grid"
+                          onsubmit="return confirm('Çıkış yapmak istediğinize emin misiniz?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Çıkış Yap</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SAĞ SÜTUN: Sekmeler -->
+    <div class="col-lg-8">
+        {% if not profil.is_employer %}
+        <ul class="nav nav-pills mb-3 gap-2" id="profileTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {% if active_tab == 'bilgiler' %}active{% endif %}" id="bilgiler-tab" data-bs-toggle="pill" data-bs-target="#bilgiler-pane"
+                        type="button" role="tab" aria-controls="bilgiler-pane" aria-selected="{% if active_tab == 'bilgiler' %}true{% else %}false{% endif %}">
+                    Kişisel Bilgiler &amp; Özgeçmiş
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {% if active_tab == 'basvurularim' %}active{% endif %}" id="basvurularim-tab" data-bs-toggle="pill" data-bs-target="#basvurularim-pane"
+                        type="button" role="tab" aria-controls="basvurularim-pane" aria-selected="{% if active_tab == 'basvurularim' %}true{% else %}false{% endif %}">
+                    Başvurularım
+                    <span class="badge text-bg-secondary ms-1">{{ basvurularim|length }}</span>
+                    {% if application_interaction_count %}
+                        <span class="badge rounded-pill text-bg-danger ms-1" id="profileInteractionBadge"
+                              title="{{ application_interaction_count }} başvurunuzda yeni etkileşim var">
+                            {{ application_interaction_count }} yeni
+                        </span>
+                    {% endif %}
+                </button>
+            </li>
+        </ul>
+        {% endif %}
+
+        <div class="tab-content" id="profileTabContent">
+            {% if not profil.is_employer %}
+            <!-- SEKME: BAŞVURULARIM (İş Arıyorum) -->
+            <div class="tab-pane fade {% if active_tab == 'basvurularim' %}show active{% endif %}" id="basvurularim-pane" role="tabpanel" aria-labelledby="basvurularim-tab" tabindex="0">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h2 class="h5 mb-0">Başvurularım</h2>
+                                <small class="text-muted">Başvurduğunuz ilanları ve başvuru durumlarınızı buradan takip edebilirsiniz.</small>
+                            </div>
+                            <a href="{% url 'base' %}" class="btn btn-sm btn-outline-primary">İlanlara Göz At</a>
+                        </div>
+
+                        <div class="d-flex flex-column gap-3">
+                            {% for basvuru in basvurularim %}
+                            <div class="p-3 bg-body-tertiary border {% if basvuru.pk in unread_application_ids %}border-primary{% endif %} rounded">
+                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                    <div>
+                                        <h3 class="h6 mb-0 text-break">{{ basvuru.job.title }}</h3>
+                                        <div class="small text-muted">
+                                            {{ basvuru.job.company }} &middot; {{ basvuru.job.location }}{% if basvuru.job.district %} / {{ basvuru.job.district }}{% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        {% if basvuru.pk in unread_application_ids %}
+                                            <span class="badge text-bg-primary">Yeni Etkileşim</span>
+                                        {% endif %}
+                                        {% if basvuru.status == 'accepted' %}
+                                            <span class="badge text-bg-success">{{ basvuru.get_status_display }}</span>
+                                        {% elif basvuru.status == 'rejected' %}
+                                            <span class="badge text-bg-danger">{{ basvuru.get_status_display }}</span>
+                                        {% elif basvuru.status == 'reviewed' %}
+                                            <span class="badge text-bg-info">{{ basvuru.get_status_display }}</span>
+                                        {% else %}
+                                            <span class="badge text-bg-warning">{{ basvuru.get_status_display }}</span>
+                                        {% endif %}
+                                        <small class="text-muted">{{ basvuru.applied_at|date:"d.m.Y" }}</small>
+                                    </div>
+                                </div>
+
+                                <p class="small text-secondary mb-2">{{ basvuru.cover_letter|truncatewords:35 }}</p>
+
+                                {% include "_application_messages.html" with application=basvuru is_employer_view=False next_url="" %}
+
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-2 border-top mt-2">
+                                    <small class="text-muted">Başvuru tarihi: {{ basvuru.applied_at|date:"d.m.Y H:i" }}</small>
+                                    <div class="d-flex gap-2">
+                                        <a href="{% url 'job_detail' basvuru.job.pk %}" class="btn btn-sm btn-outline-primary">İlana Git</a>
+                                        <form method="post" action="{% url 'basvuru_iptal' basvuru.pk %}" class="m-0"
+                                              onsubmit="return confirm('Bu başvuruyu geri çekmek istediğinize emin misiniz?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Geri Çek</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="text-center py-4 bg-body-tertiary border rounded">
+                                <p class="text-muted mb-3">Henüz hiçbir iş ilanına başvuru yapmadınız.</p>
+                                <a href="{% url 'base' %}" class="btn btn-primary btn-sm">İlanları İncele</a>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- SEKME: ŞİRKET BİLGİLERİ / KİŞİSEL BİLGİLER & ÖZGEÇMİŞ -->
+            <div class="tab-pane fade {% if active_tab == 'bilgiler' %}show active{% endif %}" id="bilgiler-pane" role="tabpanel" aria-labelledby="bilgiler-tab" tabindex="0">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        {% if profil.is_employer %}
+                            <h2 class="h5 mb-1">Şirket Bilgileri</h2>
+                            <p class="text-muted small mb-4">Şirketinize ait kurumsal ve iletişim bilgilerini buradan güncelleyebilirsiniz.</p>
+
+                            {% if form.errors %}
+                                <div class="alert alert-danger" role="alert">
+                                    Lütfen formdaki alanları kontrol edin.
+                                    {{ form.non_field_errors }}
+                                </div>
+                            {% endif %}
+
+                            <form method="post">
+                                {% csrf_token %}
+
+                                <h3 class="h6 text-uppercase text-muted mb-3">Kurumsal Bilgiler</h3>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label for="company_name" class="form-label">Şirket Adı</label>
+                                        <input type="text" class="form-control" id="company_name" name="company_name" maxlength="150"
+                                               value="{{ form.company_name.value|default:profil.company_name|default:user.username }}" placeholder="Örn. Acme Teknoloji A.Ş.">
+                                        {% if form.company_name.errors %}<div class="text-danger small mt-1">{{ form.company_name.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="sector" class="form-label">Sektör</label>
+                                        <input type="text" class="form-control" id="sector" name="sector" maxlength="120"
+                                               value="{{ form.sector.value|default:profil.sector|default:'' }}" placeholder="Örn. Yazılım ve Teknoloji">
+                                        {% if form.sector.errors %}<div class="text-danger small mt-1">{{ form.sector.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="company_size" class="form-label">Çalışan Sayısı</label>
+                                        {% with current_size=form.company_size.value|default:profil.company_size|default:'' %}
+                                        <select class="form-select" id="company_size" name="company_size">
+                                            <option value="" {% if not current_size %}selected{% endif %}>Seçiniz</option>
+                                            <option value="1-10" {% if current_size == "1-10" %}selected{% endif %}>1-10 çalışan</option>
+                                            <option value="11-50" {% if current_size == "11-50" %}selected{% endif %}>11-50 çalışan</option>
+                                            <option value="51-200" {% if current_size == "51-200" %}selected{% endif %}>51-200 çalışan</option>
+                                            <option value="201-500" {% if current_size == "201-500" %}selected{% endif %}>201-500 çalışan</option>
+                                            <option value="500+" {% if current_size == "500+" %}selected{% endif %}>500+ çalışan</option>
+                                        </select>
+                                        {% endwith %}
+                                        {% if form.company_size.errors %}<div class="text-danger small mt-1">{{ form.company_size.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="founded_year" class="form-label">Kuruluş Yılı</label>
+                                        <input type="number" class="form-control" id="founded_year" name="founded_year" min="1850" max="2035"
+                                               value="{{ form.founded_year.value|default:profil.founded_year|default:'' }}" placeholder="Örn. 2018">
+                                        {% if form.founded_year.errors %}<div class="text-danger small mt-1">{{ form.founded_year.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="bio" class="form-label">Şirket Hakkında</label>
+                                        <textarea class="form-control" id="bio" name="bio" rows="3"
+                                                  placeholder="Şirketinizin faaliyet alanı, çalışma kültürü ve vizyonundan bahsedin...">{{ form.bio.value|default:profil.bio|default:'' }}</textarea>
+                                        {% if form.bio.errors %}<div class="text-danger small mt-1">{{ form.bio.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+
+                                <h3 class="h6 text-uppercase text-muted mb-3 pt-3 border-top">İletişim &amp; Konum</h3>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label for="email" class="form-label">Kurumsal E-posta</label>
+                                        <input type="email" class="form-control" id="email" name="email"
+                                               value="{{ form.email.value|default:user.email }}" placeholder="ik@sirket.com">
+                                        {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="phone" class="form-label">Şirket Telefonu</label>
+                                        <input type="tel" class="form-control" id="phone" name="phone"
+                                               minlength="10" maxlength="15" inputmode="tel"
+                                               title="En az 10 haneli telefon numarası giriniz"
+                                               value="{{ form.phone.value|default:profil.phone|default:'' }}" placeholder="0212 123 45 67">
+                                        {% if form.phone.errors %}
+                                            <div class="text-danger small mt-1">{{ form.phone.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="location" class="form-label">Şehir / Merkez Konum</label>
+                                        <input type="text" class="form-control" id="location" name="location" maxlength="100"
+                                               value="{{ form.location.value|default:profil.location|default:'' }}" placeholder="Örn. İstanbul">
+                                        {% if form.location.errors %}<div class="text-danger small mt-1">{{ form.location.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="website_url" class="form-label">Web Sitesi</label>
+                                        <input type="url" class="form-control" id="website_url" name="website_url"
+                                               value="{{ form.website_url.value|default:profil.website_url|default:'' }}" placeholder="https://www.sirket.com">
+                                        {% if form.website_url.errors %}<div class="text-danger small mt-1">{{ form.website_url.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="linkedin_url" class="form-label">Şirket LinkedIn Sayfası</label>
+                                        <input type="url" class="form-control" id="linkedin_url" name="linkedin_url"
+                                               value="{{ form.linkedin_url.value|default:profil.linkedin_url|default:'' }}" placeholder="https://linkedin.com/company/...">
+                                        {% if form.linkedin_url.errors %}<div class="text-danger small mt-1">{{ form.linkedin_url.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="address" class="form-label">Açık Adres</label>
+                                        <textarea class="form-control" id="address" name="address" rows="2"
+                                                  placeholder="Şirket merkez ofis adresi...">{{ form.address.value|default:profil.address|default:'' }}</textarea>
+                                        {% if form.address.errors %}<div class="text-danger small mt-1">{{ form.address.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-end">
+                                    <button type="submit" class="btn btn-primary">Şirket Bilgilerini Kaydet</button>
+                                </div>
+                            </form>
+                        {% else %}
+                            <h2 class="h5 mb-1">Kişisel Bilgiler &amp; Özgeçmiş</h2>
+                            <p class="text-muted small mb-4">Yetkinliklerinizi, eğitim ve iş geçmişinizi buradan güncelleyebilirsiniz.</p>
+
+                            {% if form.errors %}
+                                <div class="alert alert-danger" role="alert">
+                                    Lütfen formdaki alanları kontrol edin.
+                                    {{ form.non_field_errors }}
+                                </div>
+                            {% endif %}
+
+                            <form method="post">
+                                {% csrf_token %}
+
+                                <!-- Temel Bilgiler -->
+                                <h3 class="h6 text-uppercase text-muted mb-3">Temel Bilgiler</h3>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label for="first_name" class="form-label">Ad</label>
+                                        <input type="text" class="form-control" id="first_name" name="first_name"
+                                               value="{{ form.first_name.value|default:user.first_name }}" placeholder="Adınız">
+                                        {% if form.first_name.errors %}
+                                            <div class="text-danger small mt-1">{{ form.first_name.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="last_name" class="form-label">Soyad</label>
+                                        <input type="text" class="form-control" id="last_name" name="last_name"
+                                               value="{{ form.last_name.value|default:user.last_name }}" placeholder="Soyadınız">
+                                        {% if form.last_name.errors %}
+                                            <div class="text-danger small mt-1">{{ form.last_name.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="email" class="form-label">E-posta</label>
+                                        <input type="email" class="form-control" id="email" name="email"
+                                               value="{{ form.email.value|default:user.email }}" placeholder="ornek@eposta.com">
+                                        {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="phone" class="form-label">Telefon Numarası</label>
+                                        <input type="tel" class="form-control" id="phone" name="phone"
+                                               minlength="10" maxlength="15" inputmode="tel"
+                                               title="En az 10 haneli telefon numarası giriniz"
+                                               value="{{ form.phone.value|default:profil.phone|default:'' }}" placeholder="0555 123 45 67">
+                                        {% if form.phone.errors %}
+                                            <div class="text-danger small mt-1">{{ form.phone.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="title" class="form-label">Unvan / Pozisyon</label>
+                                        <input type="text" class="form-control" id="title" name="title" maxlength="100"
+                                               value="{{ form.title.value|default:profil.title|default:'' }}" placeholder="Örn. Backend Geliştirici">
+                                        {% if form.title.errors %}<div class="text-danger small mt-1">{{ form.title.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="location" class="form-label">Şehir / Konum</label>
+                                        <input type="text" class="form-control" id="location" name="location" maxlength="100"
+                                               value="{{ form.location.value|default:profil.location|default:'' }}" placeholder="Örn. İstanbul">
+                                        {% if form.location.errors %}<div class="text-danger small mt-1">{{ form.location.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="bio" class="form-label">Hakkımda</label>
+                                        <textarea class="form-control" id="bio" name="bio" rows="3"
+                                                  placeholder="Kısa kariyer özetinizden ve hedeflerinizden bahsedin...">{{ form.bio.value|default:profil.bio|default:'' }}</textarea>
+                                        {% if form.bio.errors %}<div class="text-danger small mt-1">{{ form.bio.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+
+                                <!-- Eğitim Bilgileri -->
+                                <h3 class="h6 text-uppercase text-muted mb-3 pt-3 border-top">Eğitim Bilgileri</h3>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label for="school" class="form-label">Mezun Olunan Okul / Üniversite</label>
+                                        <input type="text" class="form-control" id="school" name="school" maxlength="150"
+                                               value="{{ form.school.value|default:profil.school|default:'' }}" placeholder="Örn. İstanbul Teknik Üniversitesi">
+                                        {% if form.school.errors %}<div class="text-danger small mt-1">{{ form.school.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="department" class="form-label">Bölüm</label>
+                                        <input type="text" class="form-control" id="department" name="department" maxlength="150"
+                                               value="{{ form.department.value|default:profil.department|default:'' }}" placeholder="Örn. Bilgisayar Mühendisliği">
+                                        {% if form.department.errors %}<div class="text-danger small mt-1">{{ form.department.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="education_level" class="form-label">Eğitim Düzeyi</label>
+                                        {% with current_edu=form.education_level.value|default:profil.education_level|default:'' %}
+                                        <select class="form-select" id="education_level" name="education_level">
+                                            <option value="" {% if not current_edu %}selected{% endif %}>Seçiniz</option>
+                                            <option value="Lise" {% if current_edu == "Lise" %}selected{% endif %}>Lise</option>
+                                            <option value="Ön Lisans" {% if current_edu == "Ön Lisans" %}selected{% endif %}>Ön Lisans</option>
+                                            <option value="Lisans" {% if current_edu == "Lisans" %}selected{% endif %}>Lisans</option>
+                                            <option value="Yüksek Lisans" {% if current_edu == "Yüksek Lisans" %}selected{% endif %}>Yüksek Lisans</option>
+                                            <option value="Doktora" {% if current_edu == "Doktora" %}selected{% endif %}>Doktora</option>
+                                        </select>
+                                        {% endwith %}
+                                        {% if form.education_level.errors %}<div class="text-danger small mt-1">{{ form.education_level.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="graduation_year" class="form-label">Mezuniyet Yılı</label>
+                                        <input type="number" class="form-control" id="graduation_year" name="graduation_year" min="1960" max="2035"
+                                               value="{{ form.graduation_year.value|default:profil.graduation_year|default:'' }}" placeholder="Örn. 2024">
+                                        {% if form.graduation_year.errors %}<div class="text-danger small mt-1">{{ form.graduation_year.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+
+                                <!-- Yetkinlikler -->
+                                <h3 class="h6 text-uppercase text-muted mb-3 pt-3 border-top">Yetkinlikler</h3>
+                                <div class="mb-4">
+                                    <label for="skillEntry" class="form-label">Yetkinlik Ekle</label>
+                                    <div class="input-group mb-2">
+                                        <input type="text" class="form-control" id="skillEntry" placeholder="Örn. Python, Django, SQL (Enter veya Ekle)">
+                                        <button type="button" class="btn btn-outline-primary" id="addSkillBtn">Ekle</button>
+                                    </div>
+                                    <input type="hidden" id="skillsInput" name="skills"
+                                           value="{{ form.skills.value|default:profil.skills|default:'' }}">
+                                    <div id="skillsContainer" class="d-flex flex-wrap gap-2"></div>
+                                    <div class="form-text">Birden fazla yetkinliği virgülle ayırarak veya tek tek ekleyebilirsiniz.</div>
+                                </div>
+
+                                <!-- İş Geçmişi -->
+                                <h3 class="h6 text-uppercase text-muted mb-3 pt-3 border-top">İş Deneyimi &amp; Önceki Şirketler</h3>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-4">
+                                        <label for="experience_years" class="form-label">Toplam Deneyim (Yıl)</label>
+                                        <input type="number" class="form-control" id="experience_years" name="experience_years" min="0" max="60"
+                                               value="{{ form.experience_years.value|default:profil.experience_years|default:'' }}" placeholder="Örn. 3">
+                                        {% if form.experience_years.errors %}<div class="text-danger small mt-1">{{ form.experience_years.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label">Hızlı Şirket / Deneyim Ekle</label>
+                                        <div class="row g-2 mb-2">
+                                            <div class="col-md-4">
+                                                <input type="text" class="form-control form-control-sm" id="expCompany" placeholder="Şirket Adı">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <input type="text" class="form-control form-control-sm" id="expRole" placeholder="Pozisyon">
+                                            </div>
+                                            <div class="col-md-2">
+                                                <input type="text" class="form-control form-control-sm" id="expPeriod" placeholder="2022-2024">
+                                            </div>
+                                            <div class="col-md-2 d-grid">
+                                                <button type="button" class="btn btn-outline-primary btn-sm" id="addExpBtn">Listeye Ekle</button>
+                                            </div>
+                                        </div>
+                                        <label for="previous_companies" class="form-label small text-muted">Önceden Çalıştığı Şirketler</label>
+                                        <textarea class="form-control" id="previous_companies" name="previous_companies" rows="3"
+                                                  placeholder="Örn.&#10;Acme Teknoloji - Backend Geliştirici (2022-2024)">{{ form.previous_companies.value|default:profil.previous_companies|default:'' }}</textarea>
+                                    </div>
+                                </div>
+
+                                <!-- Sosyal / Portfolyo Bağlantıları -->
+                                <h3 class="h6 text-uppercase text-muted mb-3 pt-3 border-top">Bağlantılar</h3>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label for="linkedin_url" class="form-label">LinkedIn</label>
+                                        <input type="url" class="form-control" id="linkedin_url" name="linkedin_url"
+                                               value="{{ form.linkedin_url.value|default:profil.linkedin_url|default:'' }}" placeholder="https://linkedin.com/in/...">
+                                        {% if form.linkedin_url.errors %}<div class="text-danger small mt-1">{{ form.linkedin_url.errors }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="github_url" class="form-label">GitHub / Portfolyo</label>
+                                        <input type="url" class="form-control" id="github_url" name="github_url"
+                                               value="{{ form.github_url.value|default:profil.github_url|default:'' }}" placeholder="https://github.com/...">
+                                        {% if form.github_url.errors %}<div class="text-danger small mt-1">{{ form.github_url.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-end">
+                                    <button type="submit" class="btn btn-primary">Bilgileri Kaydet</button>
+                                </div>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        // Sol karttaki yetkinlik önizlemesini rozet olarak çiz
+        const previewEl = document.getElementById('profileSkillsPreview');
+        if (previewEl) {
+            const raw = previewEl.dataset.skills || '';
+            raw.split(',').map(s => s.trim()).filter(Boolean).forEach(skill => {
+                const badge = document.createElement('span');
+                badge.className = 'badge text-bg-secondary';
+                badge.textContent = skill;
+                previewEl.appendChild(badge);
+            });
+        }
+
+        // Yetkinlik etiket yöneticisi
+        const skillsInput = document.getElementById('skillsInput');
+        const skillEntry = document.getElementById('skillEntry');
+        const addSkillBtn = document.getElementById('addSkillBtn');
+        const skillsContainer = document.getElementById('skillsContainer');
+
+        let skills = (skillsInput ? skillsInput.value : '')
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean);
+
+        function renderSkills() {
+            if (!skillsContainer || !skillsInput) return;
+            skillsInput.value = skills.join(', ');
+            skillsContainer.innerHTML = '';
+
+            skills.forEach((skill, idx) => {
+                const badge = document.createElement('span');
+                badge.className = 'badge text-bg-primary d-inline-flex align-items-center gap-2 py-2 px-3 fw-normal';
+
+                const label = document.createElement('span');
+                label.textContent = skill;
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'btn-close btn-close-white';
+                removeBtn.style.fontSize = '0.6rem';
+                removeBtn.setAttribute('aria-label', skill + ' kaldır');
+                removeBtn.addEventListener('click', function () {
+                    skills.splice(idx, 1);
+                    renderSkills();
+                });
+
+                badge.appendChild(label);
+                badge.appendChild(removeBtn);
+                skillsContainer.appendChild(badge);
+            });
+        }
+
+        function addSkillsFromInput() {
+            if (!skillEntry) return;
+            const parts = skillEntry.value.split(',').map(s => s.trim()).filter(Boolean);
+            parts.forEach(item => {
+                if (!skills.some(existing => existing.toLowerCase() === item.toLowerCase())) {
+                    skills.push(item);
+                }
+            });
+            skillEntry.value = '';
+            renderSkills();
+        }
+
+        if (addSkillBtn && skillEntry) {
+            addSkillBtn.addEventListener('click', addSkillsFromInput);
+            skillEntry.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ',') {
+                    e.preventDefault();
+                    addSkillsFromInput();
+                }
+            });
+        }
+        renderSkills();
+
+        // Hızlı şirket / deneyim ekleyici
+        const addExpBtn = document.getElementById('addExpBtn');
+        const expCompany = document.getElementById('expCompany');
+        const expRole = document.getElementById('expRole');
+        const expPeriod = document.getElementById('expPeriod');
+        const prevCompanies = document.getElementById('previous_companies');
+
+        if (addExpBtn && prevCompanies) {
+            addExpBtn.addEventListener('click', function () {
+                const comp = expCompany.value.trim();
+                const role = expRole.value.trim();
+                const period = expPeriod.value.trim();
+                if (!comp && !role) return;
+
+                let line = comp;
+                if (role) line += (line ? ' - ' : '') + role;
+                if (period) line += ' (' + period + ')';
+
+                prevCompanies.value = prevCompanies.value.trim()
+                    ? prevCompanies.value.trim() + '\n' + line
+                    : line;
+
+                expCompany.value = '';
+                expRole.value = '';
+                expPeriod.value = '';
+            });
+        }
+
+        // İlanlarım veya Başvurularım sekmesine geçildiğinde yeni etkileşimleri okundu olarak işaretle
+        function bindReadOnTabShow(tabId, endpoint, navBadgeId, profBadgeId) {
+            const tabEl = document.getElementById(tabId);
+            if (!tabEl) return;
+            tabEl.addEventListener('shown.bs.tab', function () {
+                const navBadge = document.getElementById(navBadgeId);
+                const profBadge = document.getElementById(profBadgeId);
+                if (!navBadge && !profBadge) return;
+
+                fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                }).then(function () {
+                    if (navBadge) navBadge.classList.add('d-none');
+                    if (profBadge) profBadge.classList.add('d-none');
+                });
+            });
+        }
+
+        bindReadOnTabShow('basvurularim-tab', '{% url "basvurular_okundu" %}', 'navbarInteractionBadge', 'profileInteractionBadge');
+    })();
+</script>
+{% else %}
+<div class="d-flex align-items-center" style="min-height: 70vh;">
+    <div class="row w-100 align-items-center g-4">
+        <div class="col-lg-7">
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body d-flex flex-column p-4">
+                            <h4 class="card-title mb-1">Giriş Yap</h4>
+                            <p class="card-subtitle text-muted small mb-3">Zaten hesabınız varsa</p>
+                            <p class="card-text text-secondary flex-grow-1">Bilgilerinizi girerek hesabınıza giriş yapabilirsiniz.</p>
+                            <a href="{% url 'login' %}" class="btn btn-outline-primary w-100">Giriş Yap</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body d-flex flex-column p-4">
+                            <h4 class="card-title mb-1">Kayıt Ol</h4>
+                            <p class="card-subtitle text-muted small mb-3">İlk kez kullanıyorsanız</p>
+                            <p class="card-text text-secondary flex-grow-1">Temel bilgilerinizi girerek hızlıca yeni hesap oluşturabilirsiniz.</p>
+                            <a href="{% url 'signup' %}" class="btn btn-primary w-100">Kayıt Ol</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5 text-lg-end text-center">
+            <h2 class="fw-semibold mb-2">İş İlanları Takip Sayfasına Hoş Geldiniz</h2>
+            <p class="text-muted mb-0">İlan yayınlamak ve profilinizi yönetmek için giriş yapın veya yeni bir hesap oluşturun.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
